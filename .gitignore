@@ -1,0 +1,7 @@
+/public/macrotracker/private/config.php
+/public/macrotracker/private/var/
+
+# Local files from earlier checkouts
+/node_modules/
+/server/config.php
+/var/
