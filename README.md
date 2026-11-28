@@ -1,4 +1,4 @@
-# MacroTracker
+# The Simple Macro Tracker
 
 A self-hosted progressive web app for tracking calories and macros, built with AI assistance. It supports multiple user accounts, barcode scanning, food search, favorites, weekly totals, and Apple Health imports. The interface is available in English and German.
 
