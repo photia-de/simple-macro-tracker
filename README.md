@@ -51,4 +51,15 @@ Branded foods and barcodes use [Open Food Facts](https://world.openfoodfacts.org
 
 The bundled BLS reference data contains German food names and five nutrient values per 100 g of edible portion. Source: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), version 4.0. [Dataset and DOI](https://doi.org/10.25826/Data20251217-134202-0) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-The included browser libraries are ZXing Browser, fflate, and Lucide. Their license notices are in `public/macrotracker/vendor/`.
+### Third-party libraries
+
+Keep the applicable license and copyright notices with the libraries when redistributing the app.
+
+| Component | License | Notices |
+| --- | --- | --- |
+| `fflate` | MIT | [fflate license](public/macrotracker/vendor/fflate.LICENSE.txt) |
+| `@zxing/browser` | MIT | [ZXing Browser license](public/macrotracker/vendor/zxing-browser.LICENSE.txt) |
+| `@zxing/library` (included in the scanner bundle) | Apache 2.0 | [ZXing Library license and `jai-imageio` notice](public/macrotracker/vendor/zxing-library.LICENSE.txt) |
+| `ts-custom-error` (included in the scanner bundle) | MIT | [ts-custom-error license](public/macrotracker/vendor/ts-custom-error.LICENSE.txt) |
+| `@zxing/text-encoding` (optional ZXing dependency) | Unlicense or Apache 2.0 | [ZXing Text Encoding license](public/macrotracker/vendor/zxing-text-encoding.LICENSE.txt) |
+| Lucide icons | ISC, with MIT for icons derived from Feather | [Lucide and Feather licenses](public/macrotracker/vendor/icons.LICENSE.txt) |
