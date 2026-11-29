@@ -193,12 +193,14 @@ function diary() {
       <p class="metric-value">${values[key].partial && value != null ? '≥ ' : ''}${format(value)}&nbsp;<span class="unit">${unit}</span></p>
       ${plannedValues ? `<p class="metric-label metric-planned">${htmlText('planned')} ${format(plannedValues[key].value)}&nbsp;${unit}</p>` : ''}</div>`;
   }).join('');
-  const rows = entries.map((entry) => `<div class="row"><div><strong>${escape(entry.name)}</strong>
-    <p>${format(entry.amount)} ${entry.unit} ${entry.status === 'planned' ? `<span class="badge">${htmlText('planned')}</span>` : ''}</p>
-    <p>${escape(foodSummary(entry, entryValue))}</p></div><div class="actions">
-    ${entry.status === 'planned' ? btn(t('confirm_eaten'), 'confirm', 'check', { id: entry.id, compact: true }) : ''}
-    ${btn(t('edit'), 'edit', 'pencil', { id: entry.id, compact: true })}
-    </div></div>`).join('');
+  const rows = entries.map((entry) => `<div class="row">
+    <button class="row-select" type="button" data-action="edit" data-id="${escape(entry.id)}" title="${htmlText('edit_entry')}">
+      <strong>${escape(entry.name)}</strong>
+      <span class="row-detail">${format(entry.amount)} ${entry.unit} ${entry.status === 'planned' ? `<span class="badge">${htmlText('planned')}</span>` : ''}</span>
+      <span class="row-detail">${escape(foodSummary(entry, entryValue))}</span>
+    </button>
+    ${entry.status === 'planned' ? `<div class="actions">${btn(t('confirm_eaten'), 'confirm', 'check', { id: entry.id, compact: true })}</div>` : ''}
+    </div>`).join('');
   const importRow = imported ? `<div class="row"><div><strong>Apple Health · FatSecret</strong><p>${escape(foodSummary(imported, (row, key) => row.values[key]))}</p></div>
     ${btn(t('remove_imported_day'), 'remove-import', 'trash-2', { compact: true })}</div>` : '';
   return heading(t('diary'), btn(t('add'), 'add', 'plus', { kind: 'primary' })) +
@@ -256,10 +258,11 @@ function week() {
 const isOwnFood = (food) => !food.code && !food.source;
 
 function savedFoodRows(foods, own) {
-  return `<div class="list">${foods.map((item) => `<div class="row"><div>
-    <strong>${escape(item.name)}</strong><p>${htmlText('amount')} ${format(item.amount)} ${item.unit}</p></div><div class="actions">
-    ${btn(t('add_to_day'), 'reuse', 'plus', { id: item.id, compact: true })}
-    ${own ? btn(t('edit_food'), 'edit-own-food', 'pencil', { id: item.id, compact: true }) : ''}
+  return `<div class="list">${foods.map((item) => `<div class="row">
+    <button class="row-select" type="button" data-action="reuse" data-id="${escape(item.id)}" title="${htmlText('add_to_day')}">
+      <strong>${escape(item.name)}</strong><span class="row-detail">${htmlText('amount')} ${format(item.amount)} ${item.unit}</span>
+    </button><div class="actions">
+    ${own ? `<button class="button" type="button" data-action="edit-own-food" data-id="${escape(item.id)}" aria-label="${htmlText('edit_food')} – ${escape(item.name)}">${htmlText('edit')}</button>` : ''}
     ${own ? btn(t('delete_food'), 'delete-own-food', 'trash-2', { id: item.id, compact: true })
       : btn(t('remove_favorite'), 'unfavorite', 'trash-2', { id: item.id, compact: true })}
     </div></div>`).join('')}</div>`;
