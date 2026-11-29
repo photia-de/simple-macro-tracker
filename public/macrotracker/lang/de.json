@@ -71,6 +71,8 @@
   "export_csv_hint": "Lädt die erfassten, geplanten und importierten Nährwerte pro Tag herunter.",
   "download_csv": "CSV herunterladen",
   "nutrition_per_100": "Nährwerte pro 100",
+  "nutrition_for_amount": "Nährwerte für die eingegebene Menge",
+  "nutrition_for_quantity": "Nährwerte für {amount} {unit}",
   "edit_own_food": "Eigenes Lebensmittel bearbeiten",
   "create_own_food": "Eigenes Lebensmittel anlegen",
   "food": "Lebensmittel",

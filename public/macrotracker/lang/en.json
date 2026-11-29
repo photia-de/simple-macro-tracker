@@ -71,6 +71,8 @@
   "export_csv_hint": "Download daily totals for foods eaten, planned foods, and imports.",
   "download_csv": "Download CSV",
   "nutrition_per_100": "Nutrition per 100",
+  "nutrition_for_amount": "Nutrition for the entered amount",
+  "nutrition_for_quantity": "Nutrition for {amount} {unit}",
   "edit_own_food": "Edit custom food",
   "create_own_food": "Create custom food",
   "food": "Food",

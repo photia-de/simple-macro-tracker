@@ -397,6 +397,13 @@ function lastAmount(food) {
   return state.data.amounts?.find(matches)?.amount ?? state.data.entries.findLast(matches)?.amount;
 }
 
+function parseAmount(value) {
+  const normalized = value.trim().replace(decimalSeparator, '.').replace(',', '.');
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return null;
+  const amount = Number(normalized);
+  return amount >= 0.01 && amount <= 100000 ? amount : null;
+}
+
 function nutritionFields(food) {
   return `<fieldset><legend>${htmlText('nutrition_per_100')} <span id="base-unit">${food.unit ?? 'g'}</span></legend><div class="fields">
     ${metrics.map(({ key, label, unit }) => `<label>${escape(label)} (${unit})<input name="${key}" type="number" inputmode="decimal" min="0" max="1000000" step="any" value="${food.values?.[key] ?? ''}"></label>`).join('')}
@@ -480,10 +487,11 @@ function foodEditor(product = {}, entry = null, { returnTab = 'recent', onCancel
     <label>${htmlText('food')}<input name="name" maxlength="160" required value="${escape(base.name)}"></label>
     <div class="fields"><label>${htmlText('amount')}<input name="amount" type="text" inputmode="decimal" maxlength="16" required value="${localAmount(amount)}"></label>
     ${readOnly ? `<p class="food-unit">${htmlText('unit')} <strong>${base.unit}</strong></p>` : `<label>${htmlText('unit')}<select name="unit"><option value="g">g</option><option value="ml"${base.unit === 'ml' ? ' selected' : ''}>ml</option></select></label>`}</div>
-    ${readOnly ? `<table class="nutrition-table">
-      <caption>${htmlText('nutrition_per_100')} ${base.unit}</caption><tbody>
-      ${metrics.map(({ key, label, unit }) => `<tr><th scope="row">${escape(label)}</th><td>${format(base.values[key])}${base.values[key] == null ? '' : ' ' + unit}</td></tr>`).join('')}
-      </tbody></table>` : nutritionFields(base)}
+    ${readOnly ? '' : nutritionFields(base)}
+    ${entry ? '' : `<table class="nutrition-table">
+      <caption>${htmlText('nutrition_for_amount')}</caption><tbody>
+      ${metrics.map(({ label }) => `<tr><th scope="row">${escape(label)}</th><td>–</td></tr>`).join('')}
+      </tbody></table>`}
     <label class="checkbox"><input name="planned" type="checkbox"${(entry ? entry.status === 'planned' : date > isoToday()) ? ' checked' : ''}> ${htmlText('planned')}</label>
     <label class="checkbox"><input name="favorite" type="checkbox"${favorite ? ' checked' : ''}> ${htmlText('save_favorite')}</label>
     </form>`, entry ? null : cancel);
@@ -515,12 +523,33 @@ function foodEditor(product = {}, entry = null, { returnTab = 'recent', onCancel
     form.elements.planned.addEventListener('change', () => { form.elements.planned.dataset.changed = 'true'; }, { signal });
   }
   form.elements.unit?.addEventListener('change', () => { baseUnit.textContent = form.elements.unit.value; }, { signal });
+  if (!entry) {
+    const table = form.querySelector('.nutrition-table');
+    const cells = table.querySelectorAll('td');
+    const updateNutrition = () => {
+      const quantity = parseAmount(amountInput.value);
+      const foodUnit = readOnly ? base.unit : form.elements.unit.value;
+      table.caption.textContent = quantity === null
+        ? t('nutrition_for_amount')
+        : t('nutrition_for_quantity', { amount: localAmount(quantity), unit: foodUnit });
+      const portion = { amount: quantity, values: readOnly ? base.values : nutritionInput(new FormData(form)) };
+      metrics.forEach(({ key, unit }, index) => {
+        const valid = quantity !== null && (readOnly || form.elements[key].validity.valid);
+        const value = valid ? entryValue(portion, key) : null;
+        cells[index].textContent = `${format(value)}${value === null ? '' : ' ' + unit}`;
+      });
+    };
+    updateNutrition();
+    form.addEventListener('input', ({ target }) => {
+      if (target === amountInput || target.type === 'number') updateNutrition();
+    }, { signal });
+    if (!readOnly) form.addEventListener('change', updateNutrition, { signal });
+  }
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const fields = new FormData(form);
-    const rawAmount = fields.get('amount').trim().replace(decimalSeparator, '.');
-    const quantity = Number(rawAmount.replace(',', '.'));
-    if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(rawAmount) || quantity < 0.01 || quantity > 100000) {
+    const quantity = parseAmount(fields.get('amount'));
+    if (quantity === null) {
       inform(t('amount_range'));
       amountInput.focus();
       return;
