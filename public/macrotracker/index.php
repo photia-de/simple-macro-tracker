@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require __DIR__ . '/private/i18n.php';
 
+const APP_VERSION = '0.1.0';
+
 header('Content-Language: ' . appLanguage());
 header('Vary: Accept-Language, Cookie');
 $scriptNonce = base64_encode(random_bytes(18));
@@ -57,7 +59,7 @@ $languageData = [
   <script type="application/json" id="language-data" nonce="<?= $scriptNonce ?>"><?= json_encode($languageData, JSON_THROW_ON_ERROR | JSON_HEX_TAG) ?></script>
   <script type="module" src="<?= assetUrl('app.js') ?>"></script>
 </head>
-<body data-icon-sprite="<?= $iconSprite ?>">
+<body data-icon-sprite="<?= $iconSprite ?>" data-app-version="<?= APP_VERSION ?>">
 <header class="site-header">
   <div class="site-bar">
     <a class="brand" href="./" aria-label="<?= htmlText('home') ?>"><img class="brand-icon" src="<?= $appIcon ?>" width="32" height="32" alt=""><span>MacroTracker</span></a>

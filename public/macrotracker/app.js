@@ -189,13 +189,20 @@ function diary() {
   const { entries, actual, planned, imported } = journalDays().get(state.date) ?? emptyDay;
   const values = totals(actual, imported);
   const plannedValues = planned.length ? totals(planned) : null;
+  const eatenEnergy = values.energy;
+  const plannedEnergy = plannedValues?.energy;
+  const combinedEnergy = eatenEnergy.value !== null || plannedEnergy?.value != null
+    ? (eatenEnergy.value ?? 0) + (plannedEnergy?.value ?? 0)
+    : null;
+  const combinedEnergyPartial = eatenEnergy.partial || plannedEnergy?.partial;
   const date = dateLabel(state.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const cards = metrics.map(({ key, label, unit, icon: symbol, tone }) => {
     const value = values[key].value;
     return `<div class="metric panel" data-metric="${key}" data-tone="${tone}">
       <div class="metric-heading"><div class="metric-icon">${icon(symbol)}</div><p class="metric-label">${escape(label)}</p></div>
       <p class="metric-value">${values[key].partial && value != null ? '≥ ' : ''}${format(value)}&nbsp;<span class="unit">${unit}</span></p>
-      ${plannedValues ? `<p class="metric-label metric-planned">${htmlText('planned')} ${format(plannedValues[key].value)}&nbsp;${unit}</p>` : ''}</div>`;
+      ${plannedValues ? `<p class="metric-label metric-detail">${htmlText('planned')} ${format(plannedValues[key].value)}&nbsp;${unit}</p>` : ''}
+      ${key === 'energy' && plannedEnergy ? `<p class="metric-label metric-detail">${htmlText('total_with_planned')} ${combinedEnergyPartial && combinedEnergy !== null ? '≥ ' : ''}${format(combinedEnergy)}${combinedEnergy === null ? '' : '&nbsp;' + unit}</p>` : ''}</div>`;
   }).join('');
   const rows = entries.map((entry) => `<div class="row">
     <button class="row-select" type="button" data-action="edit" data-id="${escape(entry.id)}" title="${htmlText('edit_entry')}">
@@ -309,7 +316,8 @@ function settingsView() {
     <p>${htmlText('import_health_hint')}</p>${btn(t('start_import'), 'import', 'upload')}</section>
     <section class="panel data-card"><div class="metric-icon">${icon('download')}</div><h2>${htmlText('export_csv')}</h2>
     <p>${htmlText('export_csv_hint')}</p>${btn(t('download_csv'), 'export', 'download')}</section>
-    </div>`;
+    </div>
+    <p class="hint app-version">${escape(t('app_version', { version: document.body.dataset.appVersion }))}</p>`;
 }
 
 function render() {
