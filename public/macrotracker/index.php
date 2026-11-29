@@ -52,6 +52,8 @@ $languageData = [
   <link rel="manifest" href="<?= assetUrl('manifest.webmanifest') ?>">
   <link rel="stylesheet" href="<?= assetUrl('style.css') ?>">
   <script type="importmap" nonce="<?= $scriptNonce ?>"><?= json_encode(['imports' => $imports], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) ?></script>
+  <link rel="modulepreload" href="<?= $imports['./i18n.js'] ?>">
+  <link rel="modulepreload" href="<?= $imports['./model.js'] ?>">
   <script type="application/json" id="language-data" nonce="<?= $scriptNonce ?>"><?= json_encode($languageData, JSON_THROW_ON_ERROR | JSON_HEX_TAG) ?></script>
   <script type="module" src="<?= assetUrl('app.js') ?>"></script>
 </head>
