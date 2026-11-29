@@ -103,7 +103,7 @@
   "no_results": "No results with nutrition information. You can enter a food manually.",
   "scan_barcode": "Scan barcode",
   "camera_preview": "Camera preview",
-  "camera_hint": "Hold the barcode in front of the camera.",
+  "camera_hint": "Line up the barcode horizontally inside the frame.",
   "enter_barcode": "Enter barcode",
   "camera_failed": "The camera could not be opened. You can enter the barcode manually.",
   "health_file": "Apple Health export (ZIP or XML)",

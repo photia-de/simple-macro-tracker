@@ -176,10 +176,14 @@ function journalDays() {
   return dayIndexes.get(state.data);
 }
 function foodSummary(item, compute) {
-  return metrics.map(({ key, label, unit }) => {
+  const nutrients = metrics.map(({ key, label, unit, icon: symbol, tone }) => {
     const value = compute(item, key);
-    return `${label} ${format(value)}${value == null ? '' : ' ' + unit}`;
-  }).join(' · ');
+    return `<span class="food-nutrient" data-tone="${tone}" title="${escape(label)}">
+      ${icon(symbol)}<span class="visually-hidden">${escape(label)}</span>
+      <span>${format(value)}${value == null ? '' : ' ' + unit}</span>
+    </span>`;
+  }).join('');
+  return `<span class="food-nutrients">${nutrients}</span>`;
 }
 function diary() {
   const { entries, actual, planned, imported } = journalDays().get(state.date) ?? emptyDay;
@@ -197,11 +201,11 @@ function diary() {
     <button class="row-select" type="button" data-action="edit" data-id="${escape(entry.id)}" title="${htmlText('edit_entry')}">
       <strong>${escape(entry.name)}</strong>
       <span class="row-detail">${format(entry.amount)} ${entry.unit} ${entry.status === 'planned' ? `<span class="badge">${htmlText('planned')}</span>` : ''}</span>
-      <span class="row-detail">${escape(foodSummary(entry, entryValue))}</span>
+      ${foodSummary(entry, entryValue)}
     </button>
     ${entry.status === 'planned' ? `<div class="actions">${btn(t('confirm_eaten'), 'confirm', 'check', { id: entry.id, compact: true })}</div>` : ''}
     </div>`).join('');
-  const importRow = imported ? `<div class="row"><div><strong>Apple Health · FatSecret</strong><p>${escape(foodSummary(imported, (row, key) => row.values[key]))}</p></div>
+  const importRow = imported ? `<div class="row"><div><strong>Apple Health · FatSecret</strong>${foodSummary(imported, (row, key) => row.values[key])}</div>
     ${btn(t('remove_imported_day'), 'remove-import', 'trash-2', { compact: true })}</div>` : '';
   return heading(t('diary'), btn(t('add'), 'add', 'plus', { kind: 'primary' })) +
     dateBar(state.date, 'previous-day', 'next-day', date, t('today')) +
@@ -760,18 +764,21 @@ function searchDialog(initial = '', initialTab = 'recent', previous = null) {
 }
 
 async function scanner() {
-  const signal = showDialog(t('scan_barcode'), `<video muted playsinline aria-label="${htmlText('camera_preview')}"></video>
+  const signal = showDialog(t('scan_barcode'), `<div class="scanner-preview">
+    <video muted playsinline aria-label="${htmlText('camera_preview')}"></video>
+    <div class="scanner-guide" aria-hidden="true"></div>
+    </div>
     <p class="hint" role="status">${htmlText('camera_hint')}</p>
     <div class="dialog-actions">${btn(t('enter_barcode'), 'add', 'barcode')}</div>`);
   const video = content.querySelector('video');
+  const guide = content.querySelector('.scanner-guide');
   const feedback = content.querySelector('[role=status]');
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error(t('camera_failed'));
-    const { startScanner } = await import('./scanner.js');
+    const { scanBarcode } = await import('./scanner.js');
     if (signal.aborted) return;
-    const controls = await startScanner(video, (code) => { if (!signal.aborted) searchDialog(code); });
-    if (signal.aborted) controls.stop();
-    else signal.addEventListener('abort', () => controls.stop(), { once: true });
+    const code = await scanBarcode(video, guide, signal);
+    if (code && !signal.aborted) searchDialog(code);
   } catch {
     if (!signal.aborted) feedback.textContent = t('camera_failed');
   }

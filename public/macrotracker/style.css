@@ -100,15 +100,15 @@ main { padding-block: clamp(22px, 4vw, 40px) 42px; }
 .metric[data-metric="energy"] .metric-value { font-size: clamp(1.5rem, 3vw, 2rem); text-align: right; }
 .metric[data-metric="energy"] :is(.metric-label, .unit) { color: var(--energy-text); }
 .metric[data-metric="energy"] .metric-planned { grid-column: 1 / -1; text-align: right; }
-.metric-icon, .empty-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--tint); color: var(--accent-dark); }
-.metric[data-tone="amber"] .metric-icon { background: #fff2dd; color: #88531e; }
-.metric[data-tone="blue"] .metric-icon { background: #eaf2ff; color: #2354a1; }
-.metric[data-tone="green"] .metric-icon { background: #e5f6ee; color: #16734f; }
-.metric[data-tone="rose"] .metric-icon { background: #fceaf0; color: #a12f60; }
-:root[data-theme="dark"] .metric[data-tone="amber"] .metric-icon { background: #433326; color: #ffcd8d; }
-:root[data-theme="dark"] .metric[data-tone="blue"] .metric-icon { background: #253954; color: #b5d1ff; }
-:root[data-theme="dark"] .metric[data-tone="green"] .metric-icon { background: #244235; color: #a5e7bf; }
-:root[data-theme="dark"] .metric[data-tone="rose"] .metric-icon { background: #492e3e; color: #ffb7d5; }
+.metric-icon, .empty-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--nutrient-icon-bg, var(--tint)); color: var(--nutrient-icon-color, var(--accent-dark)); }
+[data-tone="amber"] { --nutrient-icon-bg: #fff2dd; --nutrient-icon-color: #88531e; }
+[data-tone="blue"] { --nutrient-icon-bg: #eaf2ff; --nutrient-icon-color: #2354a1; }
+[data-tone="green"] { --nutrient-icon-bg: #e5f6ee; --nutrient-icon-color: #16734f; }
+[data-tone="rose"] { --nutrient-icon-bg: #fceaf0; --nutrient-icon-color: #a12f60; }
+:root[data-theme="dark"] [data-tone="amber"] { --nutrient-icon-bg: #433326; --nutrient-icon-color: #ffcd8d; }
+:root[data-theme="dark"] [data-tone="blue"] { --nutrient-icon-bg: #253954; --nutrient-icon-color: #b5d1ff; }
+:root[data-theme="dark"] [data-tone="green"] { --nutrient-icon-bg: #244235; --nutrient-icon-color: #a5e7bf; }
+:root[data-theme="dark"] [data-tone="rose"] { --nutrient-icon-bg: #492e3e; --nutrient-icon-color: #ffb7d5; }
 .metric-label { color: var(--muted); font-size: .875rem; font-weight: 560; overflow-wrap: anywhere; }
 .metric-planned { margin-top: 6px; }
 .metric-value { font-size: clamp(1.3rem, 2.3vw, 1.9rem); letter-spacing: -.055em; font-weight: 730; line-height: 1.25; overflow-wrap: anywhere; }
@@ -123,6 +123,10 @@ main { padding-block: clamp(22px, 4vw, 40px) 42px; }
 .row > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .row + .row { border-top: 1px solid var(--line); }
 .row p, .row-detail, .search-result-detail { color: var(--muted); font-size: .875rem; margin-top: 4px; line-height: 1.5; }
+.food-nutrients { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.food-nutrient { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.food-nutrient .icon { width: 16px; height: 16px; color: var(--nutrient-icon-color, var(--accent-dark)); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .row .actions { flex: none; flex-wrap: nowrap; }
 .row .icon-button[aria-disabled="true"] { cursor: default; }
 .row:has(> .row-select) { position: relative; padding-block: 0; }
@@ -242,7 +246,24 @@ dialog[data-keyboard] {
 .search-results .row:has(.icon-button) .search-result-select { padding-inline-end: 54px; }
 .search-results .row > .icon-button { position: absolute; inset-inline-end: 0; top: 50%; transform: translateY(-50%); }
 .search-result-detail { display: block; }
-video { width: 100%; border-radius: 12px; background: #171b2e; max-height: 38dvh; }
+.scanner-preview {
+  position: relative;
+  width: min(100%, max(96px, calc(88dvh - 12rem)));
+  aspect-ratio: 1;
+  margin: 0 auto 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #171b2e;
+}
+.scanner-preview video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scanner-guide {
+  position: absolute;
+  inset: 29% 7%;
+  border: 2px solid white;
+  border-radius: 8px;
+  box-shadow: 0 0 0 100vmax #0008;
+  pointer-events: none;
+}
 #notice { position: fixed; bottom: 20px; right: 20px; z-index: 2; background: #252144; color: #fff; padding: 12px 18px; max-width: min(85vw, 460px); border-radius: 10px; box-shadow: 0 6px 20px #0002; }
 @media (max-width: 620px), (hover: none) and (pointer: coarse) {
   body:has(.nav:not([hidden])) { --bottom-nav-height: calc(64px + env(safe-area-inset-bottom, 0px)); }

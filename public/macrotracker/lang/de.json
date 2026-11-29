@@ -103,7 +103,7 @@
   "no_results": "Keine Treffer mit Nährwerten. Du kannst ein Lebensmittel manuell eingeben.",
   "scan_barcode": "Barcode scannen",
   "camera_preview": "Kameravorschau",
-  "camera_hint": "Halte den Barcode vor die Kamera.",
+  "camera_hint": "Richte den Barcode waagerecht im hellen Rahmen aus.",
   "enter_barcode": "Barcode eintippen",
   "camera_failed": "Die Kamera konnte nicht geöffnet werden. Du kannst den Barcode eintippen.",
   "health_file": "Apple-Health-Export (ZIP oder XML)",
