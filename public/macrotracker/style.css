@@ -110,6 +110,7 @@ main { padding-block: clamp(22px, 4vw, 40px) 42px; }
 :root[data-theme="dark"] [data-tone="green"] { --nutrient-icon-bg: #244235; --nutrient-icon-color: #a5e7bf; }
 :root[data-theme="dark"] [data-tone="rose"] { --nutrient-icon-bg: #492e3e; --nutrient-icon-color: #ffb7d5; }
 .metric-label { color: var(--muted); font-size: .875rem; font-weight: 560; overflow-wrap: anywhere; }
+.metric-kcal { margin-top: 2px; }
 .metric-detail { margin-top: 6px; }
 .metric-value { font-size: clamp(1.3rem, 2.3vw, 1.9rem); letter-spacing: -.055em; font-weight: 730; line-height: 1.25; overflow-wrap: anywhere; }
 .unit { color: var(--muted); font-size: .83rem; font-weight: 540; letter-spacing: 0; }

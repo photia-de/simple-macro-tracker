@@ -2,10 +2,10 @@ import { locale, t } from './i18n.js';
 
 export const metrics = [
   { key: 'energy', label: t('energy'), unit: 'kcal', icon: 'flame', tone: 'amber' },
-  { key: 'fat', label: t('fat'), unit: 'g', icon: 'droplet', tone: 'blue' },
-  { key: 'protein', label: t('protein'), unit: 'g', icon: 'beef', tone: 'violet' },
-  { key: 'carbs', label: t('carbs'), unit: 'g', icon: 'wheat', tone: 'green' },
-  { key: 'sugar', label: t('sugar'), unit: 'g', icon: 'candy', tone: 'rose' },
+  { key: 'fat', label: t('fat'), unit: 'g', icon: 'droplet', tone: 'blue', kcalPerGram: 9 },
+  { key: 'protein', label: t('protein'), unit: 'g', icon: 'beef', tone: 'violet', kcalPerGram: 4 },
+  { key: 'carbs', label: t('carbs'), unit: 'g', icon: 'wheat', tone: 'green', kcalPerGram: 4 },
+  { key: 'sugar', label: t('sugar'), unit: 'g', icon: 'candy', tone: 'rose', kcalPerGram: 4 },
 ];
 
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });

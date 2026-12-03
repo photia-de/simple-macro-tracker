@@ -196,11 +196,15 @@ function diary() {
     : null;
   const combinedEnergyPartial = eatenEnergy.partial || plannedEnergy?.partial;
   const date = dateLabel(state.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const cards = metrics.map(({ key, label, unit, icon: symbol, tone }) => {
-    const value = values[key].value;
+  const cards = metrics.map(({ key, label, unit, icon: symbol, tone, kcalPerGram }) => {
+    const { value, partial } = values[key];
+    const minimum = partial && value != null ? '≥ ' : '';
+    const macroEnergy = value != null && kcalPerGram != null ? value * kcalPerGram : null;
+    const energyPrefix = macroEnergy == null ? '' : minimum || '≈ ';
     return `<div class="metric panel" data-metric="${key}" data-tone="${tone}">
       <div class="metric-heading"><div class="metric-icon">${icon(symbol)}</div><p class="metric-label">${escape(label)}</p></div>
-      <p class="metric-value">${values[key].partial && value != null ? '≥ ' : ''}${format(value)}&nbsp;<span class="unit">${unit}</span></p>
+      <p class="metric-value">${minimum}${format(value)}&nbsp;<span class="unit">${unit}</span></p>
+      ${kcalPerGram != null ? `<p class="metric-label metric-kcal">${energyPrefix}${format(macroEnergy)}&nbsp;kcal</p>` : ''}
       ${plannedValues ? `<p class="metric-label metric-detail">${htmlText('planned')} ${format(plannedValues[key].value)}&nbsp;${unit}</p>` : ''}
       ${key === 'energy' && plannedEnergy ? `<p class="metric-label metric-detail">${htmlText('total_with_planned')} ${combinedEnergyPartial && combinedEnergy !== null ? '≥ ' : ''}${format(combinedEnergy)}${combinedEnergy === null ? '' : '&nbsp;' + unit}</p>` : ''}</div>`;
   }).join('');
