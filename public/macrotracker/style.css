@@ -237,6 +237,7 @@ main { padding-block: clamp(22px, 4vw, 40px) 42px; }
 .week-summary p { font-size: .875rem; }
 .week-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: .875rem; }
 .week-table th, .week-table td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+.week-table > :last-child > tr:last-child > * { border-bottom: 0; }
 .week-table th:first-child { width: 44%; text-align: left; hyphens: auto; overflow-wrap: anywhere; }
 .week-table td { font-variant-numeric: tabular-nums; }
 .week-table tfoot td { font-weight: 650; }

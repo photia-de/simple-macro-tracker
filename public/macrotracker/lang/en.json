@@ -48,7 +48,7 @@
   "this_week": "This week",
   "macronutrients": "Macronutrients",
   "nutrient": "Nutrient",
-  "macro_total": "Total",
+  "macro_total": "Calories from macros",
   "planned_bar_key": "Planned (narrow bars)",
   "weekly_average": "Weekly average",
   "weekly_logged_days": "Days with eaten or imported entries ({count})",
