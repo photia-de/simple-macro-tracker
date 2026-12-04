@@ -240,20 +240,25 @@ function sumWeekValues(values) {
 }
 
 function weekValuesTable(unit, actual, planned = null) {
-  const actualTotal = sumWeekValues(actual);
-  const plannedTotal = planned ? sumWeekValues(planned) : null;
-  const cell = ({ value, partial }, total) => {
+  const actualTotal = unit === 'kcal' ? sumWeekValues(actual) : null;
+  const plannedTotal = unit === 'kcal' && planned ? sumWeekValues(planned) : null;
+  const cell = ({ value, partial }, total = null) => {
     if (value === null) return format(value);
-    const share = unit === 'kcal' && !total.partial && total.value > 0
+    const share = total?.value > 0 && !total.partial
       ? ` <span class="week-share">${weekPercent.format(value / total.value)}</span>`
       : '';
     return `${partial ? '≥ ' : ''}${format(value)}&nbsp;${unit}${share}`;
   };
-  const row = (label, value, plannedValue) => `<tr><th scope="row">${label}</th><td>${cell(value, actualTotal)}</td>${plannedValue ? `<td>${cell(plannedValue, plannedTotal)}</td>` : ''}</tr>`;
-  const rows = weekMetrics.map(({ label }, index) => row(escape(label), actual[index], planned?.[index])).join('');
+  const row = (label, eaten, plan) => `<tr><th scope="row">${label}</th><td>${eaten}</td>${plan === null ? '' : `<td>${plan}</td>`}</tr>`;
+  const rows = weekMetrics.map(({ label }, index) => row(
+    escape(label), cell(actual[index], actualTotal), planned ? cell(planned[index], plannedTotal) : null,
+  )).join('');
+  const footer = actualTotal
+    ? `<tfoot>${row(htmlText('macro_total'), cell(actualTotal), plannedTotal ? cell(plannedTotal) : null)}</tfoot>`
+    : '';
   return `<table class="week-table"><thead><tr><th scope="col">${htmlText('nutrient')}</th>
     <th scope="col">${htmlText('eaten_or_imported')}</th>${planned ? `<th scope="col">${htmlText('planned')}</th>` : ''}</tr></thead>
-    <tbody>${rows}${row(htmlText('macro_total'), actualTotal, plannedTotal)}</tbody></table>`;
+    <tbody>${rows}</tbody>${footer}</table>`;
 }
 
 function week() {
