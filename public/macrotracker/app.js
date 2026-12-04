@@ -175,8 +175,10 @@ function journalDays() {
   if (!dayIndexes.has(state.data)) dayIndexes.set(state.data, indexDays(state.data));
   return dayIndexes.get(state.data);
 }
-function foodSummary(item, compute) {
-  const nutrients = metrics.map(({ key, label, unit, icon: symbol, tone }) => {
+const diaryMetrics = metrics.filter(({ key }) => key !== 'sugar');
+
+function foodSummary(item, compute, visibleMetrics = metrics) {
+  const nutrients = visibleMetrics.map(({ key, label, unit, icon: symbol, tone }) => {
     const value = compute(item, key);
     return `<span class="food-nutrient" data-tone="${tone}" title="${escape(label)}">
       ${icon(symbol)}<span class="visually-hidden">${escape(label)}</span>
@@ -196,7 +198,7 @@ function diary() {
     : null;
   const combinedEnergyPartial = eatenEnergy.partial || plannedEnergy?.partial;
   const date = dateLabel(state.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const cards = metrics.map(({ key, label, unit, icon: symbol, tone, kcalPerGram }) => {
+  const cards = diaryMetrics.map(({ key, label, unit, icon: symbol, tone, kcalPerGram }) => {
     const { value, partial } = values[key];
     const minimum = partial && value != null ? '≥ ' : '';
     const macroEnergy = value != null && kcalPerGram != null ? value * kcalPerGram : null;
@@ -212,7 +214,7 @@ function diary() {
     <button class="row-select" type="button" data-action="edit" data-id="${escape(entry.id)}" title="${htmlText('edit_entry')}">
       <strong>${escape(entry.name)}</strong>
       <span class="row-detail">${format(entry.amount)} ${entry.unit} ${entry.status === 'planned' ? `<span class="badge">${htmlText('planned')}</span>` : ''}</span>
-      ${foodSummary(entry, entryValue)}
+      ${foodSummary(entry, entryValue, diaryMetrics)}
     </button>
     ${entry.status === 'planned' ? `<div class="actions">${btn(t('confirm_eaten'), 'confirm', 'check', { id: entry.id, compact: true })}</div>` : ''}
     </div>`).join('');
