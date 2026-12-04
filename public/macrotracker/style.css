@@ -12,8 +12,6 @@
   --control-border: #cfd2de;
   --active-border: #d9d4ff;
   --danger: #a52039;
-  --chart-actual: #4f46c8;
-  --chart-planned: #b9b1fd;
   --energy-surface: #fff6e9;
   --energy-border: #eed8b9;
   --energy-text: #774714;
@@ -33,8 +31,6 @@
   --control-border: #646d86;
   --active-border: #7669c8;
   --danger: #ff9bac;
-  --chart-actual: #9388ff;
-  --chart-planned: #d0c8ff;
   --energy-surface: #332a24;
   --energy-border: #6c5034;
   --energy-text: #ffe1bc;
@@ -191,19 +187,50 @@ main { padding-block: clamp(22px, 4vw, 40px) 42px; }
 .data-card { padding: 20px; display: grid; justify-items: start; align-content: start; gap: 12px; }
 .data-card p, .hint { color: var(--muted); line-height: 1.5; }
 .app-version { margin-top: 14px; font-size: .875rem; }
-.chart-wrap { padding: 20px; }
-.chart { width: 100%; height: 222px; display: block; overflow: visible; }
-.chart text { fill: var(--muted); font-family: inherit; }
-.chart-grid { stroke: var(--line); }
-.chart-actual { fill: var(--chart-actual); }
-.chart-planned { fill: var(--chart-planned); }
-.legend { display: flex; gap: 17px; color: var(--muted); font-size: .875rem; margin-top: 15px; flex-wrap: wrap; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend span::before { content: ""; width: 10px; height: 10px; background: var(--chart-actual); border-radius: 3px; }
-.legend span + span::before { background: var(--chart-planned); }
-.week-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-.week-table th, .week-table td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--line); }
-.week-table th:first-child { text-align: left; }
+.chart-wrap { padding: 20px clamp(10px, 3vw, 20px); }
+.week-plot {
+  --week-plot-height: clamp(9rem, 27vw, 14rem);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+.week-axis, .week-grid-lines { height: var(--week-plot-height); display: flex; flex-direction: column; justify-content: space-between; }
+.week-axis { align-items: end; color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.week-axis span { line-height: 0; }
+.week-columns { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.week-grid-lines { position: absolute; inset: 0 0 auto; pointer-events: none; z-index: -1; }
+.week-grid-lines span { border-top: 1px solid var(--line); }
+.week-day {
+  display: grid;
+  grid-template-rows: var(--week-plot-height) auto;
+  justify-items: center;
+  gap: 4px;
+  padding: 0 0 4px;
+  min-width: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.week-day[aria-pressed="true"] { background: var(--tint); color: var(--accent-dark); font-weight: 650; }
+.week-day:focus-visible { z-index: 1; outline-offset: -2px; }
+.week-bars { display: block; height: 100%; width: min(94%, 52px); }
+.week-bars rect { fill: var(--nutrient-icon-color, var(--accent-dark)); }
+.week-planned-bars { opacity: .48; }
+.week-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; color: var(--muted); font-size: .875rem; }
+.week-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.week-legend span::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: var(--nutrient-icon-color, var(--muted)); }
+.week-legend .week-planned-key::before { width: 5px; opacity: .48; }
+.week-summary { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+.week-summary h3 { margin: 0 0 4px; font-size: 1rem; }
+.week-summary p { font-size: .875rem; }
+.week-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: .875rem; }
+.week-table th, .week-table td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+.week-table th:first-child { width: 44%; text-align: left; hyphens: auto; overflow-wrap: anywhere; }
+.week-table td { font-variant-numeric: tabular-nums; }
+.week-table tr:last-child td { font-weight: 650; }
 .login { margin: 12vh auto 0; padding: 36px 24px; max-width: 530px; text-align: center; }
 .login h1 { font-size: 1.85rem; margin: 14px 0 9px; }
 .login p { color: var(--muted); line-height: 1.5; margin-top: 8px; }

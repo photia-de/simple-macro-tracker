@@ -28,7 +28,8 @@ const state = {
   view: restored ? 'settings' : 'diary',
   date: restored?.date ?? isoToday(),
   week: restored?.week ?? weekStart(isoToday()),
-  metric: restored?.metric ?? 'energy',
+  weekUnit: restored?.weekUnit === 'g' ? 'g' : 'kcal',
+  weekDay: restored?.weekDay ?? null,
   data: null,
   revision: null,
 };
@@ -176,6 +177,7 @@ function journalDays() {
   return dayIndexes.get(state.data);
 }
 const diaryMetrics = metrics.filter(({ key }) => key !== 'sugar');
+const weekMetrics = metrics.filter(({ key }) => ['fat', 'protein', 'carbs'].includes(key));
 
 function foodSummary(item, compute, visibleMetrics = metrics) {
   const nutrients = visibleMetrics.map(({ key, label, unit, icon: symbol, tone }) => {
@@ -227,48 +229,93 @@ function diary() {
     ${rows || importRow ? `<div class="list">${rows}${importRow}</div>` : empty('utensils', t('no_entries'), t('no_entries_hint'))}</section>`;
 }
 
+function sumWeekValues(values) {
+  let value = null;
+  let partial = false;
+  for (const result of values) {
+    if (result.value !== null) value = (value ?? 0) + result.value;
+    partial ||= result.partial;
+  }
+  return { value, partial };
+}
+
+function weekValuesTable(unit, actual, planned = null) {
+  const cell = ({ value, partial }) => value === null ? format(value) : `${partial ? '≥ ' : ''}${format(value)}&nbsp;${unit}`;
+  const row = (label, value, plannedValue) => `<tr><th scope="row">${label}</th><td>${cell(value)}</td>${plannedValue ? `<td>${cell(plannedValue)}</td>` : ''}</tr>`;
+  const rows = weekMetrics.map(({ label }, index) => row(escape(label), actual[index], planned?.[index])).join('');
+  return `<table class="week-table"><thead><tr><th scope="col">${htmlText('nutrient')}</th>
+    <th scope="col">${htmlText('eaten_or_imported')}</th>${planned ? `<th scope="col">${htmlText('planned')}</th>` : ''}</tr></thead>
+    <tbody>${rows}${row(htmlText('macro_total'), sumWeekValues(actual), planned && sumWeekValues(planned))}</tbody></table>`;
+}
+
 function week() {
-  const metric = metrics.find(({ key }) => key === state.metric);
-  const days = Array.from({ length: 7 }, (_, index) => moveDay(state.week, index));
+  const { week: start, weekUnit: unit, weekDay } = state;
   const index = journalDays();
-  const columns = days.map((date) => {
-    const { actual, planned, imported } = index.get(date) ?? emptyDay;
-    return [metricTotal(actual, metric.key, imported), metricTotal(planned, metric.key)];
+  const nutrientValues = (entries, imported) => weekMetrics.map(({ key, kcalPerGram }) => {
+    const { value, partial } = metricTotal(entries, key, imported);
+    return { value: unit === 'kcal' && value !== null ? value * kcalPerGram : value, partial };
   });
-  const peak = Math.max(0, ...columns.flat().map(({ value }) => value ?? 0));
-  const roughStep = Math.max(metric.unit === 'kcal' ? 1 : 0.1, peak / 4);
+  const days = Array.from({ length: 7 }, (_, offset) => {
+    const date = moveDay(start, offset);
+    const { actual, planned, imported } = index.get(date) ?? emptyDay;
+    return {
+      date,
+      actual: nutrientValues(actual, imported),
+      planned: planned.length ? nutrientValues(planned) : null,
+      logged: actual.length > 0 || imported != null,
+    };
+  });
+  const hasPlanned = days.some(({ planned }) => planned !== null);
+  const peak = Math.max(0, ...days.flatMap(({ actual, planned }) => [actual, planned ?? []].map((values) => sumWeekValues(values).value ?? 0)));
+  const roughStep = Math.max(unit === 'kcal' ? 1 : 0.1, peak / 4);
   const magnitude = 10 ** Math.floor(Math.log10(roughStep));
   const step = [1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= roughStep) * magnitude;
   const max = step * 4;
-  const grid = Array.from({ length: 5 }, (_, index) => {
-    const y = 162 - index * 32;
-    return `<path d="M62 ${y}H466" class="chart-grid"/>
-      <text x="54" y="${y + 5}" text-anchor="end" font-size="16">${format(index * step)}</text>`;
-  }).join('');
-  const chart = columns.map(([actual, planned], index) => {
-    const x = 91 + index * 58;
-    const bar = ({ value }, delta, style) => {
-      if (value == null) return '';
-      const height = Math.max(2, value * 128 / max);
-      return `<rect x="${x + delta}" y="${162 - height}" width="16" height="${height}" class="${style}" rx="3"/>`;
-    };
-    return bar(actual, -18, 'chart-actual') + bar(planned, 2, 'chart-planned') +
-      `<text x="${x}" y="185" text-anchor="middle" font-size="16">${dateLabel(days[index], { weekday: 'short' })}</text>`;
-  }).join('');
-  const weekLabel = `${dateLabel(days[0], { day: 'numeric', month: 'short' })} – ${dateLabel(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  const table = columns.map(([actual, planned], index) => {
-    const cell = ({ value, partial }) => (partial && value != null ? '≥ ' : '') + format(value);
-    return `<tr><th scope="row">${dateLabel(days[index], { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${cell(actual)}</td><td>${cell(planned)}</td></tr>`;
-  }).join('');
-  return heading(t('weekly_overview')) + dateBar(state.week, 'previous-week', 'next-week', weekLabel, t('this_week')) +
-    `<section class="panel"><header class="panel-head"><h2>${escape(metric.label)} · ${metric.unit}</h2><div class="actions">
-    ${metrics.map(({ key, label }) => btn(label, 'metric', null, { id: key, kind: key === metric.key ? 'active' : '' })).join('')}
+  const ticks = Array.from({ length: 5 }, (_, offset) => `<span>${format((4 - offset) * step)}</span>`).join('');
+  const stack = (values, x, width) => {
+    let top = 160;
+    return values.map(({ value }, offset) => {
+      if (!(value > 0)) return '';
+      const height = value * 160 / max;
+      top = Math.max(0, top - height);
+      return `<rect data-tone="${weekMetrics[offset].tone}" x="${x}" y="${top}" width="${width}" height="${height}"></rect>`;
+    }).join('');
+  };
+  const dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+  const bars = days.map(({ date, actual, planned }) => `<button class="week-day" type="button" data-action="week-day" data-id="${date}"
+    aria-pressed="${date === weekDay}" aria-controls="week-day-detail" aria-label="${escape(dateLabel(date, dateOptions))}">
+    <svg class="week-bars" viewBox="0 0 36 160" preserveAspectRatio="none" aria-hidden="true">
+      ${stack(actual, hasPlanned ? 3 : 7, hasPlanned ? 17 : 22)}
+      ${planned ? `<g class="week-planned-bars">${stack(planned, 23, 10)}</g>` : ''}
+    </svg><span>${escape(dateLabel(date, { weekday: 'short' }))}</span>
+  </button>`).join('');
+  const logged = days.filter((day) => day.logged);
+  const average = weekMetrics.map((_, offset) => {
+    const { value, partial } = sumWeekValues(logged.map(({ actual }) => actual[offset]));
+    return { value: value === null ? null : value / logged.length, partial };
+  });
+  const shortDate = { day: 'numeric', month: 'short' };
+  const weekLabel = `${dateLabel(start, shortDate)} – ${dateLabel(days.at(-1).date, { ...shortDate, year: 'numeric' })}`;
+  const selected = days.find(({ date }) => date === weekDay);
+  return heading(t('weekly_overview')) + dateBar(start, 'previous-week', 'next-week', weekLabel, t('this_week')) +
+    `<section class="panel"><header class="panel-head"><h2>${htmlText('macronutrients')}</h2>
+    <div class="actions" role="group" aria-label="${htmlText('unit')}">
+      ${['kcal', 'g'].map((choice) => `<button class="button${unit === choice ? ' active' : ''}" type="button" data-action="week-unit" data-id="${choice}" aria-pressed="${unit === choice}">${choice}</button>`).join('')}
     </div></header><div class="chart-wrap">
-    <svg class="chart" viewBox="0 0 474 196" aria-hidden="true">
-      <text x="54" y="16" text-anchor="end" font-size="16">${metric.unit}</text>
-      ${grid}${chart}
-    </svg><div class="legend"><span>${htmlText('eaten_and_imported')}</span><span>${htmlText('planned')}</span></div>
-    <table class="week-table"><thead><tr><th scope="col">${htmlText('day')}</th><th scope="col">${htmlText('eaten_or_imported')}</th><th scope="col">${htmlText('planned')}</th></tr></thead><tbody>${table}</tbody></table>
+      <div class="week-plot"><div class="week-axis" aria-hidden="true">${ticks}</div>
+        <div class="week-columns"><div class="week-grid-lines" aria-hidden="true">${'<span></span>'.repeat(5)}</div>${bars}</div>
+      </div>
+      <div class="week-legend">
+        ${weekMetrics.map(({ label, tone }) => `<span data-tone="${tone}">${escape(label)}</span>`).join('')}
+        ${hasPlanned ? `<span class="week-planned-key">${htmlText('planned_bar_key')}</span>` : ''}
+      </div>
+      <div id="week-day-detail" aria-live="polite">${selected ? `<section class="week-summary">
+        <h3>${escape(dateLabel(selected.date, dateOptions))}</h3>
+        ${weekValuesTable(unit, selected.actual, selected.planned)}</section>` : ''}</div>
+      <section class="week-summary" aria-labelledby="week-average-title"><h3 id="week-average-title">${htmlText('weekly_average')}</h3>
+        <p class="hint">${logged.length ? escape(t('weekly_logged_days', { count: logged.length })) : htmlText('weekly_no_logged_days')}</p>
+        ${logged.length ? weekValuesTable(unit, average) : ''}
+      </section>
     </div></section>`;
 }
 
@@ -347,8 +394,8 @@ function render() {
     const path = new URL('./', location.href).pathname;
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${language.cookie}=${encodeURIComponent(choice)}; Max-Age=${choice ? 31536000 : 0}; Path=${path}; SameSite=Strict${secure}`;
-    const { date, week, metric } = state;
-    history.replaceState({ ...history.state, macrotrackerLanguageChange: { date, week, metric } }, '');
+    const { date, week, weekUnit, weekDay } = state;
+    history.replaceState({ ...history.state, macrotrackerLanguageChange: { date, week, weekUnit, weekDay } }, '');
     location.reload();
   });
   root.querySelector('#date-input')?.addEventListener('change', (event) => {
@@ -933,7 +980,8 @@ const actions = {
   'previous-week': () => { state.week = moveDay(state.week, -7); render(); },
   'next-week': () => { state.week = moveDay(state.week, 7); render(); },
   today: () => { state.date = isoToday(); state.week = weekStart(state.date); render(); },
-  metric: (id) => { state.metric = id; render(); },
+  'week-unit': (unit) => { state.weekUnit = unit; render(); },
+  'week-day': (date) => { state.weekDay = date; render(); },
   add: () => searchDialog(),
   manual: () => foodEditor(),
   scan: scanner,
@@ -978,7 +1026,11 @@ document.addEventListener('click', (event) => {
     render();
     root.querySelector('h1')?.scrollIntoView?.({ block: 'nearest' });
   } else if (Object.hasOwn(actions, button.dataset.action)) {
-    actions[button.dataset.action](button.dataset.id);
+    const { action, id } = button.dataset;
+    actions[action](id);
+    if (action === 'week-unit' || action === 'week-day') {
+      root.querySelector(`[data-action="${action}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    }
   }
 });
 document.querySelector('#logout').onclick = async () => {
