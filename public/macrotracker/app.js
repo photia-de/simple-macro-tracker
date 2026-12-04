@@ -178,6 +178,7 @@ function journalDays() {
 }
 const diaryMetrics = metrics.filter(({ key }) => key !== 'sugar');
 const weekMetrics = metrics.filter(({ key }) => ['fat', 'protein', 'carbs'].includes(key));
+const weekPercent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
 
 function foodSummary(item, compute, visibleMetrics = metrics) {
   const nutrients = visibleMetrics.map(({ key, label, unit, icon: symbol, tone }) => {
@@ -204,11 +205,10 @@ function diary() {
     const { value, partial } = values[key];
     const minimum = partial && value != null ? '≥ ' : '';
     const macroEnergy = value != null && kcalPerGram != null ? value * kcalPerGram : null;
-    const energyPrefix = macroEnergy == null ? '' : minimum || '≈ ';
     return `<div class="metric panel" data-metric="${key}" data-tone="${tone}">
       <div class="metric-heading"><div class="metric-icon">${icon(symbol)}</div><p class="metric-label">${escape(label)}</p></div>
       <p class="metric-value">${minimum}${format(value)}&nbsp;<span class="unit">${unit}</span></p>
-      ${kcalPerGram != null ? `<p class="metric-label metric-kcal">${energyPrefix}${format(macroEnergy)}&nbsp;kcal</p>` : ''}
+      ${kcalPerGram != null ? `<p class="metric-label metric-kcal">${minimum}${format(macroEnergy)}&nbsp;kcal</p>` : ''}
       ${plannedValues ? `<p class="metric-label metric-detail">${htmlText('planned')} ${format(plannedValues[key].value)}&nbsp;${unit}</p>` : ''}
       ${key === 'energy' && plannedEnergy ? `<p class="metric-label metric-detail">${htmlText('total_with_planned')} ${combinedEnergyPartial && combinedEnergy !== null ? '≥ ' : ''}${format(combinedEnergy)}${combinedEnergy === null ? '' : '&nbsp;' + unit}</p>` : ''}</div>`;
   }).join('');
@@ -240,12 +240,20 @@ function sumWeekValues(values) {
 }
 
 function weekValuesTable(unit, actual, planned = null) {
-  const cell = ({ value, partial }) => value === null ? format(value) : `${partial ? '≥ ' : ''}${format(value)}&nbsp;${unit}`;
-  const row = (label, value, plannedValue) => `<tr><th scope="row">${label}</th><td>${cell(value)}</td>${plannedValue ? `<td>${cell(plannedValue)}</td>` : ''}</tr>`;
+  const actualTotal = sumWeekValues(actual);
+  const plannedTotal = planned ? sumWeekValues(planned) : null;
+  const cell = ({ value, partial }, total) => {
+    if (value === null) return format(value);
+    const share = unit === 'kcal' && !total.partial && total.value > 0
+      ? ` <span class="week-share">${weekPercent.format(value / total.value)}</span>`
+      : '';
+    return `${partial ? '≥ ' : ''}${format(value)}&nbsp;${unit}${share}`;
+  };
+  const row = (label, value, plannedValue) => `<tr><th scope="row">${label}</th><td>${cell(value, actualTotal)}</td>${plannedValue ? `<td>${cell(plannedValue, plannedTotal)}</td>` : ''}</tr>`;
   const rows = weekMetrics.map(({ label }, index) => row(escape(label), actual[index], planned?.[index])).join('');
   return `<table class="week-table"><thead><tr><th scope="col">${htmlText('nutrient')}</th>
     <th scope="col">${htmlText('eaten_or_imported')}</th>${planned ? `<th scope="col">${htmlText('planned')}</th>` : ''}</tr></thead>
-    <tbody>${rows}${row(htmlText('macro_total'), sumWeekValues(actual), planned && sumWeekValues(planned))}</tbody></table>`;
+    <tbody>${rows}${row(htmlText('macro_total'), actualTotal, plannedTotal)}</tbody></table>`;
 }
 
 function week() {
