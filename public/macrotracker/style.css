@@ -72,12 +72,15 @@ a { color: var(--accent-dark); }
 main { padding-block: clamp(22px, 4vw, 40px) 42px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 5px #26244a04; }
-.date-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 21px; min-height: 65px; }
+.date-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 21px; min-height: 65px; }
 .date-controls, .actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.date-field { display: inline-flex; position: relative; gap: 8px; align-items: center; justify-content: center; font-weight: 650; min-height: 40px; padding: 0 8px; text-align: center; }
-.date-field input { position: absolute; opacity: 0; inset: 0; width: 100%; cursor: pointer; }
+.date-controls { flex-wrap: nowrap; gap: 6px; isolation: isolate; }
+.date-controls > .icon-button { position: relative; z-index: 1; flex: none; width: 44px; min-height: 44px; }
+.date-bar > .button { margin-inline-start: auto; }
+.date-field { display: inline-flex; position: relative; gap: 8px; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; overflow: hidden; font-weight: 650; text-align: center; white-space: nowrap; }
+.date-field input { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; appearance: none; opacity: 0; cursor: pointer; }
 .date-field:focus-within { outline: 2px solid var(--accent); border-radius: 6px; }
-.date-field input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; height: 100%; width: 100%; cursor: pointer; }
+.date-field input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
 .button, .icon-button { min-height: 42px; display: inline-flex; justify-content: center; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 13px; background: var(--surface); color: var(--ink); font-weight: 650; font-size: .9rem; text-decoration: none; white-space: nowrap; }
 .button:hover, .icon-button:hover { background: var(--canvas); border-color: var(--control-border); }
 .icon-button { width: 42px; padding: 0; color: var(--muted); }
@@ -240,6 +243,8 @@ main { padding-block: clamp(22px, 4vw, 40px) 42px; }
 .week-table > :last-child > tr:last-child > * { border-bottom: 0; }
 .week-table th:first-child { width: 44%; text-align: left; hyphens: auto; overflow-wrap: anywhere; }
 .week-table td { font-variant-numeric: tabular-nums; }
+.week-table tfoot th:first-child { hyphens: none; overflow-wrap: normal; }
+.week-table:not(:has(thead th:nth-child(3))) tfoot th { white-space: nowrap; }
 .week-table tfoot td { font-weight: 650; }
 .week-share { display: block; color: var(--muted); font-size: .8rem; font-weight: 500; }
 .login { margin: 12vh auto 0; padding: 36px 24px; max-width: 530px; text-align: center; }
@@ -328,10 +333,8 @@ dialog[data-keyboard] {
   .profile strong { display: none; }
   .page-head { margin-bottom: 16px; }
   .date-bar { padding: 8px; min-height: 56px; margin-bottom: 15px; }
-  .date-controls { flex-wrap: nowrap; gap: 2px; }
   .date-field { font-size: .85rem; padding-inline: 4px; }
   .date-field svg { display: none; }
-  .date-bar .icon-button { width: 36px; }
   .metric-grid { gap: 7px; margin-bottom: 16px; }
   .metric { padding: 11px; }
   .metric:not([data-metric="energy"]) { padding-inline: clamp(5px, 1.55vw, 11px); }
@@ -358,7 +361,7 @@ dialog[data-keyboard] {
 .food-unit { display: grid; align-content: center; gap: 5px; font-size: .9rem; }
 .date-short { display: none; }
 @media (max-width: 450px) {
-  .date-bar { flex-wrap: nowrap; gap: 5px; }
+  .date-bar { gap: 5px; }
   .date-bar .button { padding-inline: 7px; }
   .date-long { display: none; }
   .date-short { display: inline; }
