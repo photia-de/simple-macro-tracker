@@ -261,6 +261,20 @@ function weekValuesTable(unit, actual, planned = null) {
     <tbody>${rows}</tbody>${footer}</table>`;
 }
 
+function weekScale(peak, unit) {
+  if (unit === 'kcal') {
+    const kcalStep = 1000;
+    const maxIntervals = 8;
+    const step = kcalStep * Math.max(1, Math.ceil(peak / (kcalStep * maxIntervals)));
+    return { step, intervals: Math.max(1, Math.ceil(peak / step)) };
+  }
+  const intervals = 4;
+  const roughStep = Math.max(0.1, peak / intervals);
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const step = [1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= roughStep) * magnitude;
+  return { step, intervals };
+}
+
 function week() {
   const { week: start, weekUnit: unit, weekDay } = state;
   const index = journalDays();
@@ -280,11 +294,9 @@ function week() {
   });
   const hasPlanned = days.some(({ planned }) => planned !== null);
   const peak = Math.max(0, ...days.flatMap(({ actual, planned }) => [actual, planned ?? []].map((values) => sumWeekValues(values).value ?? 0)));
-  const roughStep = Math.max(unit === 'kcal' ? 1 : 0.1, peak / 4);
-  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
-  const step = [1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= roughStep) * magnitude;
-  const max = step * 4;
-  const ticks = Array.from({ length: 5 }, (_, offset) => `<span>${format((4 - offset) * step)}</span>`).join('');
+  const { step, intervals } = weekScale(peak, unit);
+  const max = step * intervals;
+  const ticks = Array.from({ length: intervals + 1 }, (_, offset) => `<span>${format((intervals - offset) * step)}</span>`).join('');
   const stack = (values, x, width) => {
     let top = 160;
     return values.map(({ value }, offset) => {
@@ -316,7 +328,7 @@ function week() {
       ${['kcal', 'g'].map((choice) => `<button class="button${unit === choice ? ' active' : ''}" type="button" data-action="week-unit" data-id="${choice}" aria-pressed="${unit === choice}">${choice}</button>`).join('')}
     </div></header><div class="chart-wrap">
       <div class="week-plot"><div class="week-axis" aria-hidden="true">${ticks}</div>
-        <div class="week-columns"><div class="week-grid-lines" aria-hidden="true">${'<span></span>'.repeat(5)}</div>${bars}</div>
+        <div class="week-columns"><div class="week-grid-lines" aria-hidden="true">${'<span></span>'.repeat(intervals + 1)}</div>${bars}</div>
       </div>
       <div class="week-legend">
         ${weekMetrics.map(({ label, tone }) => `<span data-tone="${tone}">${escape(label)}</span>`).join('')}
