@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/private/i18n.php';
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 
 header('Content-Language: ' . appLanguage());
 header('Vary: Accept-Language, Cookie');
