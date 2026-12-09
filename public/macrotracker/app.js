@@ -177,8 +177,16 @@ function journalDays() {
   return dayIndexes.get(state.data);
 }
 const diaryMetrics = metrics.filter(({ key }) => key !== 'sugar');
-const weekMetrics = metrics.filter(({ key }) => ['fat', 'protein', 'carbs'].includes(key));
-const weekPercent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+const macroMetrics = metrics.filter(({ key }) => ['fat', 'protein', 'carbs'].includes(key));
+const macroPercent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+
+function toCalories({ value, partial }, kcalPerGram) {
+  return { value: value === null ? null : value * kcalPerGram, partial };
+}
+
+function formatMacroShare(value, total) {
+  return value !== null && total?.value > 0 && !total.partial ? macroPercent.format(value / total.value) : '';
+}
 
 function foodSummary(item, compute, visibleMetrics = metrics) {
   const nutrients = visibleMetrics.map(({ key, label, unit, icon: symbol, tone }) => {
@@ -193,6 +201,8 @@ function foodSummary(item, compute, visibleMetrics = metrics) {
 function diary() {
   const { entries, actual, planned, imported } = journalDays().get(state.date) ?? emptyDay;
   const values = totals(actual, imported);
+  const macroCalories = Object.fromEntries(macroMetrics.map(({ key, kcalPerGram }) => [key, toCalories(values[key], kcalPerGram)]));
+  const macroCalorieTotal = sumNutrientValues(Object.values(macroCalories));
   const plannedValues = planned.length ? totals(planned) : null;
   const eatenEnergy = values.energy;
   const plannedEnergy = plannedValues?.energy;
@@ -204,11 +214,13 @@ function diary() {
   const cards = diaryMetrics.map(({ key, label, unit, icon: symbol, tone, kcalPerGram }) => {
     const { value, partial } = values[key];
     const minimum = partial && value != null ? '≥ ' : '';
-    const macroEnergy = value != null && kcalPerGram != null ? value * kcalPerGram : null;
+    const macroEnergy = macroCalories[key]?.value ?? null;
+    const share = formatMacroShare(macroEnergy, macroCalorieTotal);
     return `<div class="metric panel" data-metric="${key}" data-tone="${tone}">
       <div class="metric-heading"><div class="metric-icon">${icon(symbol)}</div><p class="metric-label">${escape(label)}</p></div>
       <p class="metric-value">${minimum}${format(value)}&nbsp;<span class="unit">${unit}</span></p>
       ${kcalPerGram != null ? `<p class="metric-label metric-kcal">${minimum}${format(macroEnergy)}&nbsp;kcal</p>` : ''}
+      ${share ? `<p class="metric-label">${share}</p>` : ''}
       ${plannedValues ? `<p class="metric-label metric-detail">${htmlText('planned')} ${format(plannedValues[key].value)}&nbsp;${unit}</p>` : ''}
       ${key === 'energy' && plannedEnergy ? `<p class="metric-label metric-detail">${htmlText('total_with_planned')} ${combinedEnergyPartial && combinedEnergy !== null ? '≥ ' : ''}${format(combinedEnergy)}${combinedEnergy === null ? '' : '&nbsp;' + unit}</p>` : ''}</div>`;
   }).join('');
@@ -229,7 +241,7 @@ function diary() {
     ${rows || importRow ? `<div class="list">${rows}${importRow}</div>` : empty('utensils', t('no_entries'), t('no_entries_hint'))}</section>`;
 }
 
-function sumWeekValues(values) {
+function sumNutrientValues(values) {
   let value = null;
   let partial = false;
   for (const result of values) {
@@ -240,17 +252,15 @@ function sumWeekValues(values) {
 }
 
 function weekValuesTable(unit, actual, planned = null) {
-  const actualTotal = unit === 'kcal' ? sumWeekValues(actual) : null;
-  const plannedTotal = unit === 'kcal' && planned ? sumWeekValues(planned) : null;
+  const actualTotal = unit === 'kcal' ? sumNutrientValues(actual) : null;
+  const plannedTotal = unit === 'kcal' && planned ? sumNutrientValues(planned) : null;
   const cell = ({ value, partial }, total = null) => {
     if (value === null) return format(value);
-    const share = total?.value > 0 && !total.partial
-      ? ` <span class="week-share">${weekPercent.format(value / total.value)}</span>`
-      : '';
-    return `${partial ? '≥ ' : ''}${format(value)}&nbsp;${unit}${share}`;
+    const share = formatMacroShare(value, total);
+    return `${partial ? '≥ ' : ''}${format(value)}&nbsp;${unit}${share ? ` <span class="week-share">${share}</span>` : ''}`;
   };
   const row = (label, eaten, plan) => `<tr><th scope="row">${label}</th><td>${eaten}</td>${plan === null ? '' : `<td>${plan}</td>`}</tr>`;
-  const rows = weekMetrics.map(({ label }, index) => row(
+  const rows = macroMetrics.map(({ label }, index) => row(
     escape(label), cell(actual[index], actualTotal), planned ? cell(planned[index], plannedTotal) : null,
   )).join('');
   const footer = actualTotal
@@ -278,9 +288,9 @@ function weekScale(peak, unit) {
 function week() {
   const { week: start, weekUnit: unit, weekDay } = state;
   const index = journalDays();
-  const nutrientValues = (entries, imported) => weekMetrics.map(({ key, kcalPerGram }) => {
-    const { value, partial } = metricTotal(entries, key, imported);
-    return { value: unit === 'kcal' && value !== null ? value * kcalPerGram : value, partial };
+  const nutrientValues = (entries, imported) => macroMetrics.map(({ key, kcalPerGram }) => {
+    const total = metricTotal(entries, key, imported);
+    return unit === 'kcal' ? toCalories(total, kcalPerGram) : total;
   });
   const days = Array.from({ length: 7 }, (_, offset) => {
     const date = moveDay(start, offset);
@@ -293,7 +303,7 @@ function week() {
     };
   });
   const hasPlanned = days.some(({ planned }) => planned !== null);
-  const peak = Math.max(0, ...days.flatMap(({ actual, planned }) => [actual, planned ?? []].map((values) => sumWeekValues(values).value ?? 0)));
+  const peak = Math.max(0, ...days.flatMap(({ actual, planned }) => [actual, planned ?? []].map((values) => sumNutrientValues(values).value ?? 0)));
   const { step, intervals } = weekScale(peak, unit);
   const max = step * intervals;
   const ticks = Array.from({ length: intervals + 1 }, (_, offset) => `<span>${format((intervals - offset) * step)}</span>`).join('');
@@ -303,7 +313,7 @@ function week() {
       if (!(value > 0)) return '';
       const height = value * 160 / max;
       top = Math.max(0, top - height);
-      return `<rect data-tone="${weekMetrics[offset].tone}" x="${x}" y="${top}" width="${width}" height="${height}"></rect>`;
+      return `<rect data-tone="${macroMetrics[offset].tone}" x="${x}" y="${top}" width="${width}" height="${height}"></rect>`;
     }).join('');
   };
   const dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
@@ -315,8 +325,8 @@ function week() {
     </svg><span>${escape(dateLabel(date, { weekday: 'short' }))}</span>
   </button>`).join('');
   const logged = days.filter((day) => day.logged);
-  const average = weekMetrics.map((_, offset) => {
-    const { value, partial } = sumWeekValues(logged.map(({ actual }) => actual[offset]));
+  const average = macroMetrics.map((_, offset) => {
+    const { value, partial } = sumNutrientValues(logged.map(({ actual }) => actual[offset]));
     return { value: value === null ? null : value / logged.length, partial };
   });
   const shortDate = { day: 'numeric', month: 'short' };
@@ -331,7 +341,7 @@ function week() {
         <div class="week-columns"><div class="week-grid-lines" aria-hidden="true">${'<span></span>'.repeat(intervals + 1)}</div>${bars}</div>
       </div>
       <div class="week-legend">
-        ${weekMetrics.map(({ label, tone }) => `<span data-tone="${tone}">${escape(label)}</span>`).join('')}
+        ${macroMetrics.map(({ label, tone }) => `<span data-tone="${tone}">${escape(label)}</span>`).join('')}
         ${hasPlanned ? `<span class="week-planned-key">${htmlText('planned_bar_key')}</span>` : ''}
       </div>
       <div id="week-day-detail" aria-live="polite">${selected ? `<section class="week-summary">
