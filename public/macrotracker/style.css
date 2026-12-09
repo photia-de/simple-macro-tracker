@@ -45,7 +45,7 @@
 body { margin: 0; min-width: 300px; background: var(--canvas); color: var(--ink); }
 [hidden] { display: none !important; }
 button, input, select { font: inherit; }
-button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 :focus-visible { outline: 3px solid #8279ec; outline-offset: 3px; }
 button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .62; }
